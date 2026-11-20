@@ -97,6 +97,7 @@ enableExperimentalFeatures = true
 line-length = 140
 target-version = "py311"
 include = ["src/arclet/**.py"]
+exclude = ["src_not/*/**.py"]
 respect-gitignore = true
 
 [tool.ruff.lint]

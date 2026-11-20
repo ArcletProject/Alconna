@@ -118,9 +118,9 @@ class SubcommandPattern:
             self._subcommands_bind[alias] = pattern
 
         if compact_header:
-            self._compact_keywords = CharTrie.fromkeys(
+            self._compact_keywords = CharTrie.fromkeys(  # type: ignore
                 [header, *aliases, *(self._compact_keywords or []), *(aliases if compact_aliases else [])]
-            )  # type: ignore
+            )
 
         return pattern
 

@@ -4,13 +4,14 @@ from dataclasses import MISSING as _DC_MISSING
 from dataclasses import Field as _DC_Field
 from dataclasses import dataclass, make_dataclass
 from dataclasses import field as _dc_field
-from typing import TYPE_CHECKING, Annotated, Any, ClassVar, ForwardRef, TypeVar, dataclass_transform, get_args, get_origin, overload
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, ForwardRef, TypeVar, dataclass_transform, get_args, get_origin
 from typing_extensions import Doc
 
 from tarina.signature import merge_cls_and_parent_ns, parent_frame_namespace
 
 from .args import MISSING, Arg, Args, ArgsData, Field, Trigger, arg
 from .args.model import _is_classvar
+from .exceptions import InvalidArgs
 
 
 def flatten(default=None, init: bool = True) -> Any:
@@ -49,17 +50,43 @@ class CommandConfig:
 
 
 @dataclass_transform(field_specifiers=(arg, flatten, subcommand), kw_only_default=True)
-class CommandMeta(type):
-    def __new__(
-        mcs,
-        name: str,
-        bases: tuple[type, ...],
-        namespace: dict[str, _DC_Field],
-        *,
-        seps: str | None = None,
-        **kwargs,
+class Command:
+    __args_data__: ClassVar[ArgsData] = ArgsData()
+    __args_extra__: ClassVar[dict[str, _DC_Field]] = {}
+    __subcommands__: ClassVar[list[type["Command"]]] = []
+    __command__: ClassVar[CommandConfig | None] = None
+
+    if not TYPE_CHECKING:
+
+        def __init__(self, **kwargs):
+            for k, v in kwargs.items():
+                setattr(self, k, v)
+
+    def __init_subclass__(
+        cls
+        ,
+        name: str | None = None,
+        prefixes: Iterable[str] = (),
+        aliases: Iterable[str] = (),
+        soft_keyword: bool = False,
+        compact_header: bool = False,
+        enter_instantly: bool = True,
+        separators: str = " ",
+        help_text: str = "",
+        # **kwargs,
     ):
-        cls: type[Command] = super().__new__(mcs, name, bases, namespace, **kwargs)  # type: ignore
+        """初始化子类
+
+        Args:
+            name (str | None): 子命令名称, 默认为类名小写
+            prefixes (Iterable[str]): 子命令前缀, 默认为空
+            aliases (Iterable[str]): 子命令别名, 默认为空
+            soft_keyword (bool): 是否为软关键字, 默认为 False
+            compact_header (bool): 是否为紧凑模式, 默认为 False
+            enter_instantly (bool): 是否立即进入子命令, 默认为 True
+            separators (str): 子命令分隔符, 默认为空格
+            help_text (str): 子命令帮助信息, 默认为空字符串
+        """
         data_args = []
         data_args_extra = {}
         data_commands = []
@@ -148,11 +175,22 @@ class CommandMeta(type):
         for _arg in all_args:
             # if kw_only is not None:
             #     arg.field.kw_only = kw_only
-            if seps is not None:
-                _arg.field.seps = seps
+            if separators is not None:
+                _arg.field.seps = separators
         cls.__args_data__ = ArgsData(all_args, origin=cls)
         cls.__args_extra__ = all_args_extra
         cls.__subcommands__ = all_commands
+        cls.__command__ = CommandConfig(
+            name=name or cls.__name__.lower(),
+            prefixes=prefixes,
+            aliases=aliases,
+            args=cls.__args_data__,
+            soft_keyword=soft_keyword,
+            compact_header=compact_header,
+            enter_instantly=enter_instantly,
+            separators=separators,
+            help_text=help_text,
+        )
         try:
             dcls = make_dataclass(
                 cls.__name__,
@@ -167,32 +205,34 @@ class CommandMeta(type):
         cls.__init__ = dcls.__init__  # type: ignore
         if "__repr__" not in cls.__dict__:
             cls.__repr__ = dcls.__repr__  # type: ignore
-        return cls
 
+    def dump(self):
+        keys = {arg.name for arg in self.__args_data__} | set(self.__args_extra__.keys())
+        return {k: getattr(self, k) for k in keys}
 
-class Command(metaclass=CommandMeta):
-    __args_data__: ClassVar[ArgsData] = ArgsData()
-    __args_extra__: ClassVar[dict[str, _DC_Field]] = {}
-    __subcommands__: ClassVar[list[type["Command"]]] = []
-    __command__: ClassVar[CommandConfig | None] = None
+    @classmethod
+    def load(cls, data: dict):
+        data = data.copy()
+        for _arg in cls.__args_data__:
+            if _arg.name not in data:
+                if not _arg.field.optional:
+                    raise InvalidArgs(f"missing required argument: {_arg.name}")
+                data[_arg.name] = None
+        for _arg in cls.__args_extra__:
+            if _arg not in data:
+                data[_arg] = None
+        return cls(**data)
 
-    if not TYPE_CHECKING:
-
-        def __init__(self, **kwargs):
-            for k, v in kwargs.items():
-                setattr(self, k, v)
+    @classmethod
+    def parse(cls, args: list[str] | None = None):
+        from .main import alconna
+        return alconna(cls).parse(args)
 
 
 TS = TypeVar("TS", bound=Command)
 
 
-@overload
-def command(cls: type[TS], /) -> type[TS]: ...
-
-
-@overload
 def command(
-    *,
     name: str | None = None,
     prefixes: Iterable[str] = (),
     aliases: Iterable[str] = (),
@@ -201,21 +241,7 @@ def command(
     enter_instantly: bool = True,
     separators: str = " ",
     help_text: str = "",
-) -> Callable[[type[TS]], type[TS]]: ...
-
-
-def command(
-    cls: type[TS] | None = None,
-    *,
-    name: str | None = None,
-    prefixes: Iterable[str] = (),
-    aliases: Iterable[str] = (),
-    soft_keyword: bool = False,
-    compact_header: bool = False,
-    enter_instantly: bool = True,
-    separators: str = " ",
-    help_text: str = "",
-) -> type[TS] | Callable[[type[TS]], type[TS]]:
+) -> Callable[[type[TS]], type[TS]]:
     """为子命令类添加命令配置
 
     Args:
@@ -230,7 +256,7 @@ def command(
         help_text (str): 子命令帮助信息, 默认为空字符串
 
     Returns:
-        type[TS] | Callable[[type[TS]], type[TS]]: 如果传入了 cls, 则返回修改后的 cls, 否则返回一个装饰器函数
+        Callable[[type[TS]], type[TS]]: 返回一个装饰器函数
     """
 
     def decorator(cls: type[TS], /) -> type[TS]:
@@ -249,6 +275,4 @@ def command(
         setattr(cls, "__command__", cmd)
         return cls
 
-    if cls is not None:
-        return decorator(cls)
-    return decorator  # type: ignore
+    return decorator

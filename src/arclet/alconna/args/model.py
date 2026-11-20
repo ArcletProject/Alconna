@@ -151,17 +151,15 @@ def arg(
 
 
 @dataclass_transform(field_specifiers=(arg,), kw_only_default=True)
-class ArgsMeta(type):
-    def __new__(
-        mcs,
-        name: str,
-        bases: tuple[type, ...],
-        namespace: dict[str, Any],
-        *,
-        seps: str | None = None,
-        **kwargs,
-    ):
-        cls: type[Args] = super().__new__(mcs, name, bases, namespace, **kwargs)  # type: ignore
+class Args:
+    __args_data__: ClassVar[ArgsData]
+
+    if not TYPE_CHECKING:
+
+        def __init__(self, **kwargs):  # for pycharm type check
+            pass
+
+    def __init_subclass__(cls, seps: str | None = None) -> None:
         data_args = []
         for b in cls.__mro__[-1:0:-1]:
             base_args: ArgsData | None = b.__dict__.get("__args_data__")
@@ -173,7 +171,8 @@ class ArgsMeta(type):
         cls_args: list[Arg] = []
         for name, typ in cls_annotations.items():
             if isinstance(typ, str):  # future annotations
-                typ = ForwardRef(typ, is_class=True)._evaluate(types_namespace, types_namespace, recursive_guard=frozenset())
+                typ = ForwardRef(typ, is_class=True)._evaluate(types_namespace, types_namespace,
+                                                               recursive_guard=frozenset())
             if _is_classvar(typ):
                 continue
             if name not in cls.__dict__:
@@ -232,23 +231,6 @@ class ArgsMeta(type):
         cls.__init__ = dcls.__init__  # type: ignore
         if "__repr__" not in cls.__dict__:
             cls.__repr__ = dcls.__repr__  # type: ignore
-        return cls
-
-    #
-    # def __getattr__(self, item: str):
-    #     return wrapper1(item)
-    #
-    # def __lshift__(self, other: Arg[_T]):
-    #     return ArgsData[_T]([other])  # type: ignore
-
-
-class Args(metaclass=ArgsMeta):
-    __args_data__: ClassVar[ArgsData]
-
-    if not TYPE_CHECKING:
-
-        def __init__(self, **kwargs):  # for pycharm type check
-            pass
 
     def dump(self):
         return {arg.name: getattr(self, arg.name) for arg in self.__args_data__}
