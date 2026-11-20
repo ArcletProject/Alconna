@@ -86,6 +86,10 @@ class Field(Generic[_T]):
     action: Rx[_T] | None = dc.field(default=None, compare=False, hash=False)
     """参数单元的动作, 用于处理参数值"""
 
+    def __post_init__(self):
+        if not self.no_default:
+            self.optional = True
+
     @property
     def display(self):
         """返回参数单元的显示值"""

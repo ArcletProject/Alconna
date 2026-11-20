@@ -31,7 +31,16 @@ def parse(model: type[TC], snap: AnalyzeSnapshot) -> TC:
         raise ValueError(f"No subcommand field found for {child.__name__}")
 
     def restore(current: type[TC], endpoint_index: int) -> TC:
-        values: dict[str, Any] = {arg_data.name: assigns[arg_data.name] for arg_data in current.__args_data__ if arg_data.name in assigns}
+        values: dict[str, Any] = {}
+        for arg_data in current.__args_data__:
+            if arg_data.name in assigns:
+                values[arg_data.name] = assigns[arg_data.name]
+            elif not arg_data.field.no_default:
+                values[arg_data.name] = arg_data.field.get_default()
+            elif arg_data.field.optional:
+                values[arg_data.name] = None
+            else:
+                raise ValueError(f"Missing required argument {arg_data.name!r} for command {current.__name__}")
 
         if endpoint_index >= len(endpoint):
             return current.load(values)

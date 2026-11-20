@@ -131,6 +131,7 @@ class Command:
                         continue
                     if value.metadata and "subcommand" in value.metadata:
                         typs = get_args(typ) or (typ,)
+                        typs = [t for t in typs if t is not None]
                         if not all(isinstance(subcommand_type, type) and issubclass(subcommand_type, Command) for subcommand_type in typs):
                             raise TypeError(f"Subcommand types for {_name!r} must be subclasses of Command")
                         cls_args_extra[_name] = value
