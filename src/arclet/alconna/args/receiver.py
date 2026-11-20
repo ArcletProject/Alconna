@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from typing import Any, Callable, Generic, TypeVar
+from collections.abc import Callable
+from typing import Any, Generic, TypeVar
 
-from .utils import Some
+from ..utils import Some
 
 T = TypeVar("T")
 
@@ -35,7 +36,7 @@ class AccumRx(Rx[T]):
             return [*v.value, fetch()]
 
 
-class ConstRx(Generic[T], Rx[T]):
+class ConstRx(Rx[T], Generic[T]):
     value: T
 
     def __init__(self, value: T):
@@ -45,7 +46,7 @@ class ConstRx(Generic[T], Rx[T]):
         return self.value
 
 
-class AccumConstRx(Generic[T], Rx[T]):
+class AccumConstRx(Rx[T], Generic[T]):
     def __init__(self, value: T):
         self.value = value
 

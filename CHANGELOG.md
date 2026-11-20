@@ -114,8 +114,8 @@ $ python conflict.py cmd --foo --bar
 
 ### 改进
 
-- `Option` 和 `Subcommand` 在传入 `OptionResult/SubcommandResult` 以外的 `default` 时, 如果其 Args 不为空, 则 `default` 会自动作为 `Result.args` 的值
-- 若 `Option` 或 `Subcommand` 未传入 `default`, 并且其 Args 不为空, 则其 `Result.args` 会被设置为 Args 上所有参数的默认值(如果有的话)
+- `Option` 和 `Command` 在传入 `OptionResult/SubcommandResult` 以外的 `default` 时, 如果其 Args 不为空, 则 `default` 会自动作为 `Result.args` 的值
+- 若 `Option` 或 `Command` 未传入 `default`, 并且其 Args 不为空, 则其 `Result.args` 会被设置为 Args 上所有参数的默认值(如果有的话)
 
 ## 1.8.26
 
@@ -418,7 +418,7 @@ res = alc.parse("music hello world --artist adele")
 
 ### 改进
 
-- `Subcommand` 可以设置别名了
+- `Command` 可以设置别名了
 - `Alconna` 的前缀可以在最尾端塞分隔符
 
 ### 修复
@@ -500,7 +500,7 @@ res = alc.parse("music hello world --artist adele")
 
 ### 修复
 
-- 修复 `Option` 与 `Subcommand` 模糊匹配的文本错误
+- 修复 `Option` 与 `Command` 模糊匹配的文本错误
 
 ## 1.7.33
 
@@ -583,7 +583,7 @@ res = alc.parse("music hello world --artist adele")
 ### 修复
 
 - 处理 Args 时如果传入的参数是内置特殊选项的名字，则优先退出参数解析 (如 `--help`)
-- 修复 `Formatter` 未能正确处理 `Subcommand` 的 bug
+- 修复 `Formatter` 未能正确处理 `Command` 的 bug
 
 ## 1.7.22
 
@@ -810,7 +810,7 @@ res = alc.parse("music hello world --artist adele")
   - 传入的任意值会被包装为 `OptionResult`, 除非其为 `None`
   - 直接传入 `OptionResult` 会被直接使用
   - 若想设置 args 的默认值, 请传入 `OptionResult`
-- `Subcommand` 新增参数 `default`, 允许设置子命令的默认值
+- `Command` 新增参数 `default`, 允许设置子命令的默认值
   - 传入的任意值会被包装为 `SubcommandResult`, 除非其为 `None`
   - 直接传入 `SubcommandResult` 会被直接使用
   - 若想设置 args 的默认值, 请传入 `SubcommandResult`
@@ -924,13 +924,13 @@ res = alc.parse("music hello world --artist adele")
   - `command`: 快捷命令指向的命令
   - `args`: 快捷命令的参数
   - `options`: 快捷命令的选项
-- `Subcommand` 增加 `add()` 方法，用于添加子命令与选项
+- `Command` 增加 `add()` 方法，用于添加子命令与选项
 - `Alconna` 增加 `option()` 方法，用于添加选项
 - `Alconna` 增加 `subcommand()` 方法，用于添加快捷命令
 
 ### 改进
 
-- `Alconna.add` 现在只传入 `Option` 或 `Subcommand` 的实例
+- `Alconna.add` 现在只传入 `Option` 或 `Command` 的实例
 
 ### 修复
 
@@ -1357,7 +1357,7 @@ res = alc.parse("music hello world --artist adele")
      - `CommandNode.help`: 仍然保留, 但推荐从__init__中传入
      - `CommandNode.separate`: 移除
      - `CommandNode.action`: 增加对Iterable的判断
-   - `Subcommand`:
+   - `Command`:
      - `Option`的传入由`*option`改为`options`
    - `Arpamar`:
      - 新增`Arpamar.get_first_arg`, 用以获取第一个参数
@@ -1373,7 +1373,7 @@ res = alc.parse("music hello world --artist adele")
    - `analysis.analyse`: 隐式调用`analyser.analyse`
    - `analysis.analyse_args`: 可直接传入`Args`以针对性解析
    - `analysis.analyse_option`: 可直接传入`Option`以针对性解析
-   - `analysis.analyse_subcommand`: 可直接传入`Subcommand`以针对性解析
+   - `analysis.analyse_subcommand`: 可直接传入`Command`以针对性解析
    - `analysis.analyse_headers`: 可直接传入`Headers`以针对性解析
 
 ## 0.6.5

@@ -1,16 +1,16 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable
+from typing import Any
 
-from arclet.alconna._dcls import safe_dcls_kw
+from arclet.alconna.args import Rx
+from arclet.alconna.utils import Some
 
-from ..some import Some
 from .capture import Capture, SimpleCapture
-from .receiver import Rx
 
 
-@dataclass(**safe_dcls_kw(slots=True))
+@dataclass(slots=True)
 class _Fragment:
     name: str
     variadic: bool = False

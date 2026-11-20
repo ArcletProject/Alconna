@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from arclet.alconna.utils import Value
+
 from ..err import CaptureRejected, ReceivePanic, TransformPanic, ValidateRejected
-from ..some import Value
 from .fragment import _Fragment, assert_fragments_order
 
 if TYPE_CHECKING:
@@ -25,6 +26,9 @@ class Track:
         self.cursor = 0
         self.max_length = len(self.fragments)
         self.emitted = False
+
+    def __repr__(self) -> str:
+        return f"Track({self.fragments}, {self.header})"
 
     @property
     def satisfied(self):
@@ -83,20 +87,15 @@ class Track:
             if frag.name in mix.assignes:
                 return Value(mix.assignes[frag.name])
 
-        if frag.variadic:
-
-            def rxput(val):
+        try:
+            result = frag.receiver.receive(rxfetch, rxprev)
+            if frag.variadic:
                 if frag.name not in mix.assignes:
                     mix.assignes[frag.name] = []
 
-                mix.assignes[frag.name].append(val)
-        else:
-
-            def rxput(val):
-                mix.assignes[frag.name] = val
-
-        try:
-            frag.receiver.receive(rxfetch, rxprev, rxput)
+                mix.assignes[frag.name].append(result)
+            else:
+                mix.assignes[frag.name] = result
         except (CaptureRejected, ValidateRejected, TransformPanic):
             raise
         except Exception as e:
@@ -137,11 +136,9 @@ class Track:
             if header.name in mix.assignes:
                 return Value(mix.assignes[header.name])
 
-        def rxput(val):
-            mix.assignes[header.name] = val
-
         try:
-            header.receiver.receive(lambda: segment, rxprev, rxput)
+            result = header.receiver.receive(lambda: segment, rxprev)
+            mix.assignes[header.name] = result
         except (CaptureRejected, ValidateRejected, TransformPanic):
             raise
         except Exception as e:
@@ -175,6 +172,9 @@ class Preset:
 
         for track in self.option_tracks.values():
             assert_fragments_order(track.fragments)
+
+    def __repr__(self) -> str:
+        return f"Preset({self.subcommand_track}, {self.option_tracks})"
 
 
 class Mix:

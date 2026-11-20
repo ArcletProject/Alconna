@@ -2,20 +2,18 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Generic, Tuple, TypeVar, Union
-from typing_extensions import TypeAlias
+from typing import Any, Generic, TypeAlias, TypeVar
 
 from elaina_segment import Quoted, UnmatchedQuoted
 from elaina_segment.buffer import AheadToken, Buffer, SegmentToken
 
-from arclet.alconna._dcls import safe_dcls_kw
+from arclet.alconna.utils import Some, Value
 
 from ..err import RegexMismatch, UnexpectedType
-from ..some import Some, Value
 
 T = TypeVar("T")
 
-CaptureResult: TypeAlias = "Tuple[T, Some[Any], Union[SegmentToken[T], AheadToken[T]]]"
+CaptureResult: TypeAlias = tuple[T, Some[Any], "SegmentToken[T] | AheadToken[T]"]
 
 
 class Capture(Generic[T]):
@@ -28,7 +26,7 @@ class SimpleCapture(Capture[Any]):
         return token.val, None, token
 
 
-@dataclass(**safe_dcls_kw(eq=True, unsafe_hash=True, slots=True))
+@dataclass(eq=True, unsafe_hash=True, slots=True)
 class ObjectCapture(Capture[T]):
     type: type[T] | tuple[type[T], ...]
 
@@ -40,10 +38,10 @@ class ObjectCapture(Capture[T]):
         return token.val, None, token
 
 
-Plain: TypeAlias = "Union[str, Quoted[str], UnmatchedQuoted[str]]"
+Plain: TypeAlias = "str | Quoted[str] | UnmatchedQuoted[str]"
 
 
-@dataclass(**safe_dcls_kw(eq=True, unsafe_hash=True, slots=True))
+@dataclass(eq=True, unsafe_hash=True, slots=True)
 class PlainCapture(Capture[Plain]):
     def capture(self, buffer: Buffer[Any], separators: str) -> CaptureResult[Plain]:
         token = buffer.next(separators)
@@ -63,7 +61,7 @@ class PlainCapture(Capture[Plain]):
             raise UnexpectedType(str, type(token.val))
 
 
-@dataclass(**safe_dcls_kw(eq=True, unsafe_hash=True, slots=True))
+@dataclass(eq=True, unsafe_hash=True, slots=True)
 class RegexCapture(Capture[re.Match[str]]):
     pattern: str | re.Pattern[str]
     match_quote: bool = False

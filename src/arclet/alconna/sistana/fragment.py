@@ -5,17 +5,15 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from elaina_segment import Quoted, Segment, UnmatchedQuoted
 
-from arclet.alconna._dcls import safe_dcls_kw
+from arclet.alconna.utils import Some
 
-from .model.capture import RegexCapture
 from .model.fragment import _Fragment
-from .some import Some
 
 if TYPE_CHECKING:
     from nepattern import Pattern
 
 
-@dataclass(**safe_dcls_kw(slots=True))
+@dataclass(slots=True)
 class Fragment(_Fragment):
     type: Some[Any] = None
     cast: bool = True
@@ -59,7 +57,7 @@ class Fragment(_Fragment):
                 return convert(str(v), t)
 
             self.transformer = _transform
-        
+
         return self
 
     def apply_nepattern(self, pat: Pattern | None = None, capture_mode: bool = False):
@@ -82,6 +80,7 @@ class Fragment(_Fragment):
 
         self.validator = _validate
         if self.cast:
+
             def _transform(v: Segment):
 
                 if isinstance(v, (Quoted, UnmatchedQuoted)):

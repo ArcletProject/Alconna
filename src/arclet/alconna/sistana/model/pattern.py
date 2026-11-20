@@ -1,14 +1,13 @@
 from __future__ import annotations
 
 from collections import ChainMap
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
-from typing import TYPE_CHECKING, Iterable, MutableMapping
+from typing import TYPE_CHECKING
 
 from elaina_segment import SEPARATORS
 from tarina.trie import CharTrie, Trie
-
-from arclet.alconna._dcls import safe_dcls_kw
 
 from .fragment import assert_fragments_order
 from .mix import Preset, Track
@@ -18,7 +17,7 @@ if TYPE_CHECKING:
     from .fragment import _Fragment
 
 
-@dataclass(**safe_dcls_kw(slots=True))
+@dataclass(slots=True)
 class SubcommandPattern:
     header: str
     preset: Preset

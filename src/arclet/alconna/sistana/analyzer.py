@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Generic, TypeVar
 
 from elaina_segment import Buffer
@@ -13,7 +13,7 @@ from .model.snapshot import AnalyzeSnapshot, ProcessingState
 T = TypeVar("T")
 
 
-class LoopflowExitReason(str, Enum):
+class LoopflowExitReason(StrEnum):
     completed = "completed"
 
     unsatisfied = "continuation@process#unsatisfied"
