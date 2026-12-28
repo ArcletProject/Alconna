@@ -227,24 +227,27 @@ def analyse_args(argv: Argv, args: Args) -> dict[str, Any]:
     result = {}
     for arg in args.argument.normal:
         argv.current_node = arg
-        may_arg, _str = argv.next(arg.separators)
+        value = arg.value
+        # Peek for options without rebuilding the first token of an AllParam.
+        is_all_param = value.alias == "*"
+        may_arg, _str = argv.next(arg.separators, move=not is_all_param)
         if _str and may_arg in argv.special:
             if argv.special[may_arg] not in argv.namespace.disable_builtin_options:
                 raise SpecialOptionTriggered(argv.special[may_arg])
         if _str and may_arg in argv.param_ids and may_arg not in argv.visited_param_ids and arg.optional:
-            argv.rollback(may_arg)
+            if not is_all_param:
+                argv.rollback(may_arg)
             may_arg = None
-        if may_arg is None or (_str and not may_arg):
+        missing = argv.done if is_all_param else _str and not may_arg
+        if may_arg is None or missing:
             if (de := arg.field.default) is not Empty:
                 result[arg.name] = de
             elif not arg.optional:
                 raise ArgumentMissing(arg.field.get_missing_tips(lang.require("args", "missing").format(key=arg.name)))
             continue
-        value = arg.value
-        if value.alias == "*":
+        if is_all_param:
             if TYPE_CHECKING:
                 assert isinstance(value, _AllParamPattern)
-            argv.rollback(may_arg)
             if not value.types:
                 result[arg.name] = argv.converter(argv.release(no_split=True))
             else:
