@@ -372,6 +372,9 @@ def test_requires():
 
 def test_wildcard():
     alc13 = Alconna("core13", Args["foo", AllParam])
+    for text in ("first  second", "first\nsecond", '"hello world" next', '"" next', '""'):
+        assert alc13.parse(f"core13 {text}").query("foo") == [text]
+    assert not alc13.parse("core13").matched
     assert alc13.parse(["core13 abc def gh", 123, 5.0, "dsdf"]).foo == [
         "abc def gh",
         123,
